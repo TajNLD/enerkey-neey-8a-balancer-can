@@ -1,0 +1,88 @@
+# CAN test bench for the Enerkey / NEEY 8 A balancer (EK-24S8EB).
+# Board: Waveshare ESP32-S3-RS485-CAN (CAN on GPIO15 TX / GPIO16 RX). Change the pins for other boards.
+#
+# - It sends NOTHING by itself.
+# - Set the text "Frame" to "E <id hex> <data hex>" (29-bit) or "S <id hex> <data hex>" (11-bit) and press
+#   "Send frame": exactly that one frame is sent.
+#     read settings, address 1:   E 1 0122000000000000
+#     read live values, address 1: E 1 0121000000000000
+# - Every received frame is logged as "RX STD/EXT id=.. data=..".
+# See README.md for the codes. Read 0x22 after every write.
+
+substitutions:
+  can_bitrate: '250kbps'
+
+esphome:
+  name: enerkey-can-bench
+  friendly_name: Enerkey CAN bench
+
+esp32:
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+  hardware_uart: USB_SERIAL_JTAG
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+web_server:
+  port: 80
+  version: 2
+  local: true
+
+text:
+  - platform: template
+    name: Frame
+    id: t_frame
+    optimistic: true
+    mode: text
+    max_length: 40
+    initial_value: "E 1 0122000000000000"
+
+button:
+  - platform: template
+    name: Send frame
+    on_press:
+      - lambda: |-
+          std::string s = id(t_frame).state;
+          char kind = 0; unsigned int cid = 0; char hex[40] = {0};
+          if (sscanf(s.c_str(), " %c %x %39s", &kind, &cid, hex) != 3) { ESP_LOGW("can", "bad frame text: %s", s.c_str()); return; }
+          std::vector<uint8_t> d;
+          for (size_t i = 0; hex[i] && hex[i + 1] && d.size() < 8; i += 2) {
+            char b[3] = {hex[i], hex[i + 1], 0};
+            d.push_back((uint8_t) strtoul(b, nullptr, 16));
+          }
+          const bool ext = (kind == 'E' || kind == 'e');
+          ESP_LOGI("can", "TX %s id=0x%X data=%s", ext ? "EXT" : "STD", cid, format_hex(d).c_str());
+          id(bal_can).send_data(cid, ext, false, d);
+
+canbus:
+  - platform: esp32_can
+    id: bal_can
+    tx_pin: GPIO15
+    rx_pin: GPIO16
+    can_id: 0
+    use_extended_id: true
+    bit_rate: ${can_bitrate}
+    on_frame:
+      - can_id: 0
+        can_id_mask: 0
+        then:
+          - lambda: |-
+              ESP_LOGI("can", "RX STD id=0x%03X data=%s", (unsigned) can_id, format_hex(x).c_str());
+      - can_id: 0
+        can_id_mask: 0
+        use_extended_id: true
+        then:
+          - lambda: |-
+              ESP_LOGI("can", "RX EXT id=0x%08X data=%s", (unsigned) can_id, format_hex(x).c_str());
