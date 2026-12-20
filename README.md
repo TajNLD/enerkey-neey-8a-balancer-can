@@ -128,20 +128,6 @@ connected (they all start at 1).
 The app also has **Soc** (capacity in Ah) and **Buzzer** (OFF / Once / Repeat). Neither appears in any CAN
 answer, and writing values 0, 1, 3, 200, 1010 to every code 0x00-0xFF (except the known ones) changed neither.
 
-They are reachable over **Bluetooth**. The ESPHome component `heltec_balancer_ble` from
-[syssi/esphome-jk-bms](https://github.com/syssi/esphome-jk-bms) connects to the EK-24S8EB and reads its
-settings frame (buzzer mode, battery type) and the 300-byte cell info frame. Its Bluetooth codes are 0x14
-(buzzer: 1 off, 2 once, 3 repeat) and 0x16 (capacity in Ah). Only one Bluetooth client at a time: close the
-phone app while an ESP32 holds the link.
-
-Tip: Android's Bluetooth logs show addresses masked like `XX:XX:XX:XX:EE:FF`; check that the address you give
-ESPHome is not byte-reversed.
-
-## Warning: do not sweep codes on a balancer with cells
-
-Codes below 0x50 are **not** read-only on this unit. A blind sweep over codes with small values wrote six
-settings to their minimum (cell count 2, max current 500 mA, stop voltage 500 mV, ...). Do any exploring with
-the balancer **not connected to a battery**, and write down all settings in the app first.
 
 ## Still unknown (help wanted)
 
