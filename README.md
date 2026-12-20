@@ -22,10 +22,6 @@ Contributions are welcome: other units, other firmware, the frames that are stil
 | Byte order | 16-bit values **low byte first** |
 | Behaviour | The balancer never talks on its own: it only answers requests. Listening alone shows nothing. |
 
-The Enerkey **BMS** CAN document (for the EK-B24S8E300A BMS, shared on diysolarforum) does **not** describe
-this balancer: its read codes (0x0F, 0x10, 0x20, 0x30) and write codes (0x50-0x7C) get no answer here. The
-balancer acknowledges those frames on the bus but ignores them.
-
 ## Hardware
 
 - The 4-pin port on the balancer is CAN (maker's sheet: "External communication interface: CAN"). It is
